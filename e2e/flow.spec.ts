@@ -1,0 +1,101 @@
+import { expect, test } from '@playwright/test';
+import { connect } from './views';
+
+test('a bill question goes from the assistant to a person and back, once', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'No, it isn’t' }).click();
+  await expect(page.locator('.open-q')).toBeFocused();
+  await expect(page.getByRole('log')).toContainText('correcting the assistant');
+  await page.getByRole('button', { name: 'Close with next steps' }).click();
+  await page.getByRole('button', { name: 'Send and close' }).click();
+  await expect(page.getByText('Choose what happens next.', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: /appeal together/ }).check();
+  await page.getByRole('button', { name: 'Send and close' }).click();
+  await page.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Case closed' })).toBeVisible();
+  await expect(page.getByText('No. The summary did its job')).toBeVisible();
+});
+
+test('works from the keyboard, and Escape returns focus to the button', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('heading', { level: 1 }).waitFor();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  const about = page.getByRole('button', { name: 'About this prototype' });
+  await about.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(about).toBeFocused();
+});
+
+test('on a phone, the hidden side says that something changed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /640 bill/ }).click();
+  await page.getByRole('button', { name: /in network/ }).click();
+  await page.getByRole('button', { name: 'Bring in Amara' }).click();
+  await page.getByRole('button', { name: 'Share with Amara' }).click();
+  await expect(page.getByRole('tab', { name: /Coordinator New/ })).toBeVisible();
+});
+
+test.describe('with motion on', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('the assistant names what it is reading, then answers', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /640 bill/ }).click();
+    await expect(page.getByText('The AI assistant is working')).toBeVisible();
+    await expect(page.getByText('Opening: Claim summary, November 20')).toBeVisible();
+    await expect(page.getByText(/handled the clinic as out of network/)).toBeVisible();
+    await expect(page.getByText('The AI assistant is working')).toBeHidden();
+  });
+
+  test('urgent words never wait behind a loader', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('textbox', { name: 'Your message' }).fill('I have chest pain');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByRole('button', { name: 'Call 911' })).toBeVisible({ timeout: 400 });
+  });
+});
+
+test('an emergency during a billing chat goes to the nurse', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('textbox', { name: 'Your message' }).fill('My chest hurts');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('heading', { name: 'Nurse', exact: true })).toBeVisible();
+  await expect(page.getByRole('log')).toContainText('Don’t wait for a call from us');
+});
+
+test('thoughts of self-harm bring up 988 first, and 911', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'Your message' }).fill('I want to die');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('button', { name: 'Call or text 988' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Call 911' })).toBeVisible();
+});
+
+test('the browser tab says where the case is', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('A surprise bill: asking | Care Handoff');
+  await page.getByRole('tab', { name: /urgent symptom/ }).click();
+  await expect(page).toHaveTitle('An urgent symptom: asking | Care Handoff');
+});
+
+test('starting over leaves nothing behind', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('textbox', { name: 'Message to Rosa M.' }).fill('Half a thought');
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCount(0);
+  await connect(page);
+  await expect(page.getByRole('textbox', { name: 'Message to Rosa M.' })).toHaveValue('');
+});
