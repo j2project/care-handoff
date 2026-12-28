@@ -1,0 +1,23 @@
+{
+  "name": "Care Handoff by j2pro",
+  "short_name": "Care Handoff",
+  "description": "An AI assistant hands a health plan member to a care coordinator, with nothing to explain twice.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f5",
+  "theme_color": "#0b141b",
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
