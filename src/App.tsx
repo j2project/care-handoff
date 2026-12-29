@@ -43,6 +43,7 @@ function Handoff() {
   // An emergency brings in the nurse, even when a coordinator was on the case.
   const helper = urgent ? NURSE : scenario.coordinator;
   const nurse = helper === NURSE;
+  const helperIcon = nurse ? 'clinician' : 'coordinator';
   const steps = urgent ? URGENT : ROUTINE;
   const at = urgent ? (phase.calledBack ? 2 : 1) : stage;
   usePageTitle('Care Handoff', `${scenario.label}: ${(steps[at]?.label ?? '').toLowerCase()}`);
@@ -80,7 +81,7 @@ function Handoff() {
     <div className="stack stack--l">
       <header className="intro">
         <div className="pass" aria-hidden="true"><IconTile icon="assistant" /><i /></div>
-        <div className="pass" data-to="person" aria-hidden="true"><i /><IconTile icon="coordinator" tone="person" /></div>
+        <div className="pass" data-to="person" aria-hidden="true"><i /><IconTile icon={helperIcon} tone="person" /></div>
         <div className="stack stack--s">
           <h1>When AI hands over to a person, nobody should have to start again</h1>
           <p className="intro__lede">Play both people. Ask as the member, then pick up the case as the care coordinator.</p>
@@ -97,13 +98,13 @@ function Handoff() {
         {wide ? (
           <div className="sides">
             <div className="stack" ref={memberArea}><Heading level={2} tile icon="member" sub={scenario.member}>Member</Heading>{member}</div>
-            <div className="stack" ref={deskArea}><Heading level={2} tile tone="person" icon={nurse ? 'clinician' : 'coordinator'} sub={helper}>{nurse ? 'Nurse' : 'Care coordinator'}</Heading>{desk}</div>
+            <div className="stack" ref={deskArea}><Heading level={2} tile tone="person" icon={helperIcon} sub={helper}>{nurse ? 'Nurse' : 'Care coordinator'}</Heading>{desk}</div>
           </div>
         ) : (
           <div className="stack">
             <Tabs label="Whose screen" idBase="side" value={side} onChange={change} items={[
               { key: 'member', label: 'Member', icon: 'member', news: news.member },
-              { key: 'desk', label: nurse ? 'Nurse' : 'Coordinator', icon: nurse ? 'clinician' : 'coordinator', news: news.desk },
+              { key: 'desk', label: nurse ? 'Nurse' : 'Coordinator', icon: helperIcon, news: news.desk },
             ]} />
             <TabPanel idBase="side" k="member" active={side === 'member'}><div ref={memberArea}>{member}</div></TabPanel>
             <TabPanel idBase="side" k="desk" active={side === 'desk'}><div ref={deskArea}>{desk}</div></TabPanel>

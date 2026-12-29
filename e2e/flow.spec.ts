@@ -68,9 +68,15 @@ test('an emergency during a billing chat goes to the nurse', async ({ page }) =>
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await connect(page);
+  // The drawing beside the headline shows the same person as the desk below it.
+  const drawn = page.locator('.pass[data-to] svg'), desk = page.locator('.sides > :last-child > .j-head svg');
+  const coordinator = await drawn.innerHTML();
+  expect(await desk.innerHTML()).toBe(coordinator);
   await page.getByRole('textbox', { name: 'Your message' }).fill('My chest hurts');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByRole('heading', { name: 'Nurse', exact: true })).toBeVisible();
+  expect(await drawn.innerHTML()).not.toBe(coordinator);
+  expect(await drawn.innerHTML()).toBe(await desk.innerHTML());
   await expect(page.getByRole('log')).toContainText('Don’t wait for a call from us');
 });
 

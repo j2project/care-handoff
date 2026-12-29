@@ -1,6 +1,6 @@
 {
   "name": "care-handoff",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "An AI assistant hands a health plan member to a care coordinator, with nothing to explain twice.",

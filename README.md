@@ -4,7 +4,7 @@
 
 An AI assistant hands a health plan member to a care coordinator, and the member doesn’t have to explain anything twice.
 
-**[Try it](https://j2project.github.io/care-handoff/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.0.0.md)
+**[Try it](https://j2project.github.io/care-handoff/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.1.0.md)
 
 ![The member’s chat beside the care coordinator’s desk](docs/images/start.png)
 
