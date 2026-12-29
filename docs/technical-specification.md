@@ -1,6 +1,6 @@
 # Technical specification: Care Handoff
 
-Version 1.0.0. A prototype on made-up data. Not for clinical use.
+Version 1.1.0. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
@@ -29,6 +29,7 @@ Show how an AI assistant can hand a health plan member to a care coordinator wit
 | H13 | Move focus somewhere useful after a decision, and leave nothing behind after Start over | Browser tests |
 | H14 | Bring in a nurse for every emergency, and never ask the member to wait for a call before calling 911 | Unit and browser tests |
 | H15 | Offer 988 as well as 911 when someone mentions self-harm | Unit and browser tests |
+| H16 | Show the same helper in the opening drawing as on the desk, also in an emergency | Browser test |
 
 ## 3. Architecture
 
@@ -103,7 +104,7 @@ Not done: a pass with a real screen reader, and a test with people who use assis
 | Layer | Tool | What it covers |
 |---|---|---|
 | Rules | Vitest | H1 to H7, H12, H14, H15 |
-| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H15, focus return, page titles |
+| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H16, focus return, page titles |
 | Six views, two themes, two widths | Playwright with axe | H10 |
 | Six views at five widths | Playwright | H11, target sizes, clipped text, an explanation on every button |
 

@@ -2,6 +2,18 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- An opening band in lavender, with a drawing of the handoff on wide screens. The assistant’s side is dashed and the person’s side is solid.
+- Colors for the band in light, dark and high contrast mode.
+
+### Changed
+
+- The headline and the three situations are centered.
+- In an emergency, the drawing shows the nurse, the same as the desk below it.
+
 ## [1.0.0] - 2026-12-27
 
 The first release.
