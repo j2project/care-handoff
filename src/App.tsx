@@ -1,5 +1,5 @@
 import { useReducer, useRef, useState } from 'react';
-import { Button, Heading, Shell, Steps, TabPanel, Tabs, glide, useClearNotifications, useKeepFocus, useNotify, usePageTitle, useWide, useWork } from './system';
+import { Button, Heading, IconTile, Shell, Steps, TabPanel, Tabs, glide, useClearNotifications, useKeepFocus, useNotify, usePageTitle, useWide, useWork } from './system';
 import type { StepItem } from './system';
 import { DeskView } from './Desk';
 import { MemberView } from './Member';
@@ -79,6 +79,8 @@ function Handoff() {
   return (
     <div className="stack stack--l">
       <header className="intro">
+        <div className="pass" aria-hidden="true"><IconTile icon="assistant" /><i /></div>
+        <div className="pass" data-to="person" aria-hidden="true"><i /><IconTile icon="coordinator" tone="person" /></div>
         <div className="stack stack--s">
           <h1>When AI hands over to a person, nobody should have to start again</h1>
           <p className="intro__lede">Play both people. Ask as the member, then pick up the case as the care coordinator.</p>
