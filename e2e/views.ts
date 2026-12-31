@@ -59,6 +59,25 @@ export const VIEWS: readonly View[] = [
     },
   },
   {
+    name: 'Case closed',
+    path: '/',
+    go: async (p) => {
+      await connect(p);
+      await button(p, 'No, it isn’t').click();
+      await button(p, 'Close with next steps').click();
+      await p.getByRole('radio', { name: /appeal together/ }).check();
+      await button(p, 'Send and close').click();
+    },
+  },
+  {
+    name: 'Self-harm',
+    path: '/',
+    go: async (p) => {
+      await p.getByRole('textbox', { name: 'Your message' }).fill('I want to die');
+      await button(p, 'Send message').click();
+    },
+  },
+  {
     name: 'About',
     path: '/',
     go: async (p) => {

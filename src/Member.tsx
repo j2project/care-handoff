@@ -126,7 +126,7 @@ function ReviewSummary({
         </Button>
         <Button
           tip="Goes back to the assistant without sharing"
-          onClick={() => send({ do: 'keepAsking' })}
+          onClick={() => send({ do: 'keepAsking', added })}
         >
           Not now
         </Button>
@@ -159,10 +159,9 @@ export function MemberView({
   }, [messages.length, work, phase.at]);
 
   const next = scenario.turns[turn];
-  const canType =
-    !work && (phase.at === 'assisting' || phase.at === 'offered' || phase.at === 'connected');
+  const canType = phase.at === 'assisting' || phase.at === 'offered' || phase.at === 'connected';
   const submit = () => {
-    if (text.trim()) {
+    if (text.trim() && !work) {
       send({ do: 'say', text });
       setText('');
     }
@@ -304,6 +303,9 @@ export function MemberView({
                 </label>
                 <input
                   id="say"
+                  type="text"
+                  // It stays on the page while the assistant works, so the keyboard doesn’t lose its place.
+                  readOnly={Boolean(work)}
                   className="j-input"
                   value={text}
                   autoComplete="off"
@@ -315,6 +317,7 @@ export function MemberView({
                   variant="primary"
                   icon="send"
                   label="Send message"
+                  blocked={work !== null && 'Wait until the assistant has answered'}
                   tip="Sends what you typed"
                 />
               </form>

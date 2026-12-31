@@ -187,6 +187,10 @@ export function DeskView({ state, send }: { state: State; send: (a: Action) => v
   const [closing, setClosing] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
   const [error, setError] = useState<string>();
+  const stopClosing = () => {
+    setClosing(false);
+    setError(undefined);
+  };
 
   if (phase.at === 'urgent') {
     return (
@@ -380,13 +384,10 @@ export function DeskView({ state, send }: { state: State; send: (a: Action) => v
         icon="check"
         tone="person"
         open={closing}
-        onClose={() => {
-          setClosing(false);
-          setError(undefined);
-        }}
+        onClose={stopClosing}
         footer={
           <>
-            <Button tip="Goes back to the chat" onClick={() => setClosing(false)}>
+            <Button tip="Goes back to the chat" onClick={stopClosing}>
               Cancel
             </Button>
             <Button
