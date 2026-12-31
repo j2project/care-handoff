@@ -44,8 +44,53 @@ test('on a phone, the hidden side says that something changed', async ({ page })
   await expect(page.getByRole('tab', { name: /Coordinator New/ })).toBeVisible();
 });
 
+test('on a phone, an emergency marks the nurse’s side as new', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('tab', { name: /Member/ }).click();
+  await page.getByRole('textbox', { name: 'Your message' }).fill('I have chest pain');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(page.getByRole('tab', { name: /Nurse New/ })).toBeVisible();
+});
+
+test('choosing the situation that is already open keeps the case', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /640 bill/ }).click();
+  await expect(page.getByRole('log')).toContainText('I found it.');
+  await page.getByRole('tab', { name: 'A surprise bill' }).click();
+  await expect(page.getByRole('log')).toContainText('I found it.');
+});
+
+test('Cancel takes the error away with the dialog', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'No, it isn’t' }).click();
+  await page.getByRole('button', { name: 'Close with next steps' }).click();
+  await page.getByRole('button', { name: 'Send and close' }).click();
+  await expect(page.getByText('Choose what happens next.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Close with next steps' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByText('Choose what happens next.', { exact: true })).toBeHidden();
+});
+
 test.describe('with motion on', () => {
   test.use({ reducedMotion: 'no-preference' });
+
+  test('the keyboard keeps its place while the assistant works', async ({ page }) => {
+    await page.goto('/');
+    const box = page.getByRole('textbox', { name: 'Your message' });
+    await box.fill('My bill is wrong');
+    await box.press('Enter');
+    await expect(page.getByText('The AI assistant is working')).toBeVisible();
+    await expect(box).toBeFocused();
+    await expect(page.getByText('I found it.')).toBeVisible();
+    await expect(box).toBeFocused();
+    await box.pressSequentially('And another thing');
+    await expect(box).toHaveValue('And another thing');
+  });
 
   test('the assistant names what it is reading, then answers', async ({ page }) => {
     await page.goto('/');

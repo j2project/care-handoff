@@ -31,7 +31,7 @@ export interface Message {
 export interface OpenQuestion {
   id: string;
   text: string;
-  /** What the member is told once a coordinator has checked. */
+  /** What the member is told once a coordinator has checked. Both people read it, so it can’t mention what the member told the assistant: they may have kept that private. */
   confirmed: string;
   corrected: string;
   /** What the coordinator's first message says about it. */
@@ -120,12 +120,14 @@ export interface State {
   turn: number;
   minute: number;
   unclear: number;
+  /** Facts the member cleared. They stay cleared if the member goes back and opens the summary again. */
+  removed: readonly string[];
 }
 
 export type Action =
   | { do: 'say'; text: string }
   | { do: 'askForPerson' }
-  | { do: 'keepAsking' }
+  | { do: 'keepAsking'; added: string }
   | { do: 'review' }
   | { do: 'toggleFact'; text: string }
   | { do: 'consent'; added: string }
@@ -158,9 +160,13 @@ export function start(scenario: Scenario): State {
     turn: 0,
     minute: 2,
     unclear: 0,
+    removed: [],
     messages: [{ id: 1, from: 'assistant', text: scenario.greeting, minute: 2 }],
   };
 }
+
+/** What the Talk to a person button says in the member’s name. */
+const ASK = 'I’d like to talk to a person.';
 
 /** Adds messages, one minute later than the last. */
 function add(s: State, ...items: Omit<Message, 'id' | 'minute'>[]): State {
@@ -175,15 +181,20 @@ function add(s: State, ...items: Omit<Message, 'id' | 'minute'>[]): State {
 
 export function buildDraft(s: State): Draft {
   const done = s.scenario.turns.slice(0, s.turn);
-  const first = s.messages.find((m) => m.from === 'member');
+  // The button only says that they want a person. If they said more, that is the need.
+  const said = s.messages.filter((m) => m.from === 'member');
+  const first = said.find((m) => m.text !== ASK) ?? said[0];
   return {
     need: first?.text ?? s.scenario.topic,
     did: done.flatMap((t) => t.did ?? []),
-    told: done.flatMap((t) => (t.told ? [{ text: t.told, share: true }] : [])),
+    told: done.flatMap((t) =>
+      t.told ? [{ text: t.told, share: !s.removed.includes(t.told) }] : [],
+    ),
     unsure: done.flatMap((t) => t.unsure ?? []),
   };
 }
 
+/** The only cast to Handoff in the app. The mark exists for the compiler only, so there is nothing to set. */
 export function giveConsent(d: Draft, added: string, sentAt: number): Handoff {
   return {
     need: d.need,
@@ -286,9 +297,18 @@ export function reduce(s: State, a: Action): State {
       return s;
     }
     case 'askForPerson':
-      return p.at === 'assisting' ? assist(s, 'I’d like to talk to a person.') : s;
+      return p.at === 'assisting' ? assist(s, ASK) : s;
     case 'keepAsking':
-      return p.at === 'offered' || p.at === 'reviewing' ? { ...s, phase: { at: 'assisting' } } : s;
+      if (p.at !== 'offered' && p.at !== 'reviewing') return s;
+      if (isUrgent(a.added)) return emergency(s, a.added.trim());
+      return {
+        ...s,
+        phase: { at: 'assisting' },
+        removed:
+          p.at === 'reviewing'
+            ? p.draft.told.filter((f) => !f.share).map((f) => f.text)
+            : s.removed,
+      };
     case 'review':
       return p.at === 'offered' ? { ...s, phase: { at: 'reviewing', draft: buildDraft(s) } } : s;
     case 'toggleFact':
@@ -392,8 +412,11 @@ export function stageOf(p: Phase): number {
     case 'resolved':
       return 4;
     case 'urgent':
-      return p.calledBack ? 3 : 2;
+      // Later than every other stage, so the hidden side is always marked as new.
+      return p.calledBack ? 6 : 5;
   }
 }
 
-export const clock = (minute: number) => `10:${String(minute).padStart(2, '0')}`;
+/** The chat starts at ten o’clock. */
+export const clock = (minute: number) =>
+  `${10 + Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`;

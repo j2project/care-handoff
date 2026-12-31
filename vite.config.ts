@@ -14,7 +14,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/domain.ts', 'src/scenarios.ts'],
       reporter: ['text'],
-      thresholds: { lines: 80, branches: 60 },
+      thresholds: { lines: 85, branches: 70 },
     },
   },
 });

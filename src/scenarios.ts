@@ -40,9 +40,9 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
           id: 'directory',
           text: 'Was the clinic in network on November 12?',
           confirmed:
-            'I checked the directory history. The clinic was in network on November 12, so you were right. I’m sending the claim back to be redone.',
+            'I checked the directory history. The clinic was in network on November 12, so the claim was handled the wrong way. I’m sending it back to be redone.',
           corrected:
-            'I checked the directory history. The clinic didn’t join the network until December 1, so our directory was wrong when you looked. You relied on it, so I’m asking for your share to be worked out as if the clinic had been in network.',
+            'I checked the directory history. The clinic didn’t join the network until December 1, but our directory listed it too early. That mistake is ours, so I’m asking for your share to be worked out as if the clinic had been in network.',
           opener:
             'I’m checking whether the clinic was in network on November 12. Please hold off on paying while I check. I’ll ask the clinic to put the bill on hold.',
         },
@@ -61,7 +61,7 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
       {
         text: 'I’m looking into this and will call you by Friday. I’ve asked the clinic to hold the bill until then.',
       },
-      { text: 'You have what you need for now. Reply here if anything changes.' },
+      { text: 'You have what you need for now. Start a new chat if anything changes.' },
     ],
   },
   {
@@ -129,7 +129,7 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
         text: 'I’m waiting for your doctor’s order. I’ll call you by Friday, whether or not it has arrived. We’ll also settle who stays with you the first night.',
       },
       { text: 'I’m looking into this and will call you by Friday.' },
-      { text: 'You have what you need for now. Reply here if anything changes.' },
+      { text: 'You have what you need for now. Start a new chat if anything changes.' },
     ],
   },
   {
@@ -160,8 +160,10 @@ export const SCENARIOS: readonly [Scenario, ...Scenario[]] = [
     ],
     quickReply: 'Before we finish, how are you feeling today?',
     outcomes: [
-      { text: 'Your medicine is on its way. Reply here if it hasn’t come by tomorrow evening.' },
-      { text: 'You have what you need for now. Reply here if anything changes.' },
+      {
+        text: 'Your medicine is on its way. Start a new chat if it hasn’t come by tomorrow evening.',
+      },
+      { text: 'You have what you need for now. Start a new chat if anything changes.' },
     ],
   },
 ];

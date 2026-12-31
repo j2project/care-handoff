@@ -84,11 +84,13 @@ function Handoff() {
       );
       return;
     }
+    // The rules decide. Nothing below may say that something happened when it didn’t.
+    const after = reduce(state, a).phase.at;
     const newScreen =
       a.do === 'review' || a.do === 'consent' || a.do === 'keepAsking' || a.do === 'resolve';
     if (newScreen) glide(() => dispatch(a));
     else dispatch(a);
-    if (a.do === 'consent' && !isUrgent(a.added))
+    if (a.do === 'consent' && after === 'waiting')
       notify({
         tone: 'person',
         icon: 'handoff',
@@ -162,7 +164,10 @@ function Handoff() {
           label="Choose a situation"
           idBase="scenario"
           value={scenario.id}
-          onChange={pick}
+          onChange={(id) => {
+            // Start over is the way to begin again. Choosing the same situation shouldn’t throw the case away.
+            if (id !== scenario.id) pick(id);
+          }}
           items={SCENARIOS.map((s) => ({ key: s.id, label: s.label, icon: s.icon }))}
         />
       </header>
