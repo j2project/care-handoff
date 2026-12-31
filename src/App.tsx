@@ -1,5 +1,20 @@
 import { useReducer, useRef, useState } from 'react';
-import { Button, Heading, IconTile, Shell, Steps, TabPanel, Tabs, glide, useClearNotifications, useKeepFocus, useNotify, usePageTitle, useWide, useWork } from './system';
+import {
+  Button,
+  Heading,
+  IconTile,
+  Shell,
+  Steps,
+  TabPanel,
+  Tabs,
+  glide,
+  useClearNotifications,
+  useKeepFocus,
+  useNotify,
+  usePageTitle,
+  useWide,
+  useWork,
+} from './system';
 import type { StepItem } from './system';
 import { DeskView } from './Desk';
 import { MemberView } from './Member';
@@ -50,26 +65,75 @@ function Handoff() {
 
   const send = (a: Action) => {
     // The assistant shows what it is reading before it answers. Urgent words skip the wait: nobody should watch a loader then.
-    if (a.do === 'say' && (phase.at === 'assisting' || phase.at === 'offered') && !isUrgent(a.text)) {
+    if (
+      a.do === 'say' &&
+      (phase.at === 'assisting' || phase.at === 'offered') &&
+      !isUrgent(a.text)
+    ) {
       const source = turnFor(state, a.text)?.source;
       setAsked(a.text);
-      run(['Reading your question', source ? `Opening: ${source.title}` : 'Thinking about what you said'], () => { setAsked(null); dispatch(a); });
+      run(
+        [
+          'Reading your question',
+          source ? `Opening: ${source.title}` : 'Thinking about what you said',
+        ],
+        () => {
+          setAsked(null);
+          dispatch(a);
+        },
+      );
       return;
     }
-    const newScreen = a.do === 'review' || a.do === 'consent' || a.do === 'keepAsking' || a.do === 'resolve';
-    if (newScreen) glide(() => dispatch(a)); else dispatch(a);
-    if (a.do === 'consent' && !isUrgent(a.added)) notify({ tone: 'person', icon: 'handoff', text: `Summary shared. ${scenario.coordinator} can see it now.` });
-    if (a.do === 'accept') notify({ tone: 'person', icon: 'coordinator', text: `${scenario.coordinator} joined the chat.` });
-    if (a.do === 'judge') notify({ tone: 'person', text: `${scenario.member} has been told, in ${scenario.coordinator}’s name.` });
-    if (a.do === 'rate') notify({ tone: a.repeated ? 'check' : 'supported', text: a.repeated ? 'Marked for review: something was lost in the handoff.' : 'Nothing had to be said twice.' });
+    const newScreen =
+      a.do === 'review' || a.do === 'consent' || a.do === 'keepAsking' || a.do === 'resolve';
+    if (newScreen) glide(() => dispatch(a));
+    else dispatch(a);
+    if (a.do === 'consent' && !isUrgent(a.added))
+      notify({
+        tone: 'person',
+        icon: 'handoff',
+        text: `Summary shared. ${scenario.coordinator} can see it now.`,
+      });
+    if (a.do === 'accept')
+      notify({
+        tone: 'person',
+        icon: 'coordinator',
+        text: `${scenario.coordinator} joined the chat.`,
+      });
+    if (a.do === 'judge')
+      notify({
+        tone: 'person',
+        text: `${scenario.member} has been told, in ${scenario.coordinator}’s name.`,
+      });
+    if (a.do === 'rate')
+      notify({
+        tone: a.repeated ? 'check' : 'supported',
+        text: a.repeated
+          ? 'Marked for review: something was lost in the handoff.'
+          : 'Nothing had to be said twice.',
+      });
   };
   const pick = (id: string) => {
     const next = SCENARIOS.find((s) => s.id === id);
     if (!next) return;
-    cancel(); setAsked(null); clearNotes();
-    glide(() => { setRound((n) => n + 1); setSide('member'); setSeen({ member: 1, desk: 0 }); dispatch({ do: 'restart', scenario: next }); });
+    cancel();
+    setAsked(null);
+    clearNotes();
+    glide(() => {
+      setRound((n) => n + 1);
+      setSide('member');
+      setSeen({ member: 1, desk: 0 });
+      dispatch({ do: 'restart', scenario: next });
+    });
   };
-  const change = (k: Side) => { setSeen((s) => ({ ...s, [side]: side === 'member' ? messages.length : stage, [k]: k === 'member' ? messages.length : stage })); setSide(k); };
+  const change = (k: Side) => {
+    setSeen((s) => ({
+      ...s,
+      [side]: side === 'member' ? messages.length : stage,
+      [k]: k === 'member' ? messages.length : stage,
+    }));
+    setSide(k);
+  };
   const news = {
     desk: side === 'member' && stage >= 2 && stage > seen.desk ? 'New' : undefined,
     member: side === 'desk' && messages.length > seen.member ? 'New' : undefined,
@@ -80,34 +144,85 @@ function Handoff() {
   return (
     <div className="stack stack--l">
       <header className="intro">
-        <div className="pass" aria-hidden="true"><IconTile icon="assistant" /><i /></div>
-        <div className="pass" data-to="person" aria-hidden="true"><i /><IconTile icon={helperIcon} tone="person" /></div>
+        <div className="pass" aria-hidden="true">
+          <IconTile icon="assistant" />
+          <i />
+        </div>
+        <div className="pass" data-to="person" aria-hidden="true">
+          <i />
+          <IconTile icon={helperIcon} tone="person" />
+        </div>
         <div className="stack stack--s">
           <h1>When AI hands over to a person, nobody should have to start again</h1>
-          <p className="intro__lede">Play both people. Ask as the member, then pick up the case as the care coordinator.</p>
+          <p className="intro__lede">
+            Play both people. Ask as the member, then pick up the case as the care coordinator.
+          </p>
         </div>
-        <Tabs label="Choose a situation" idBase="scenario" value={scenario.id} onChange={pick} items={SCENARIOS.map((s) => ({ key: s.id, label: s.label, icon: s.icon }))} />
+        <Tabs
+          label="Choose a situation"
+          idBase="scenario"
+          value={scenario.id}
+          onChange={pick}
+          items={SCENARIOS.map((s) => ({ key: s.id, label: s.label, icon: s.icon }))}
+        />
       </header>
 
-      <div role="tabpanel" id={`scenario-panel-${scenario.id}`} aria-labelledby={`scenario-tab-${scenario.id}`} className="stack">
+      <div
+        role="tabpanel"
+        id={`scenario-panel-${scenario.id}`}
+        aria-labelledby={`scenario-tab-${scenario.id}`}
+        className="stack"
+      >
         <div className="progress-row">
           <Steps label="Progress" items={steps} at={at} />
-          <Button variant="quiet" icon="refresh" tip="Starts this situation from the beginning" onClick={() => pick(scenario.id)}>Start over</Button>
+          <Button
+            variant="quiet"
+            icon="refresh"
+            tip="Starts this situation from the beginning"
+            onClick={() => pick(scenario.id)}
+          >
+            Start over
+          </Button>
         </div>
 
         {wide ? (
           <div className="sides">
-            <div className="stack" ref={memberArea}><Heading level={2} tile icon="member" sub={scenario.member}>Member</Heading>{member}</div>
-            <div className="stack" ref={deskArea}><Heading level={2} tile tone="person" icon={helperIcon} sub={helper}>{nurse ? 'Nurse' : 'Care coordinator'}</Heading>{desk}</div>
+            <div className="stack" ref={memberArea}>
+              <Heading level={2} tile icon="member" sub={scenario.member}>
+                Member
+              </Heading>
+              {member}
+            </div>
+            <div className="stack" ref={deskArea}>
+              <Heading level={2} tile tone="person" icon={helperIcon} sub={helper}>
+                {nurse ? 'Nurse' : 'Care coordinator'}
+              </Heading>
+              {desk}
+            </div>
           </div>
         ) : (
           <div className="stack">
-            <Tabs label="Whose screen" idBase="side" value={side} onChange={change} items={[
-              { key: 'member', label: 'Member', icon: 'member', news: news.member },
-              { key: 'desk', label: nurse ? 'Nurse' : 'Coordinator', icon: helperIcon, news: news.desk },
-            ]} />
-            <TabPanel idBase="side" k="member" active={side === 'member'}><div ref={memberArea}>{member}</div></TabPanel>
-            <TabPanel idBase="side" k="desk" active={side === 'desk'}><div ref={deskArea}>{desk}</div></TabPanel>
+            <Tabs
+              label="Whose screen"
+              idBase="side"
+              value={side}
+              onChange={change}
+              items={[
+                { key: 'member', label: 'Member', icon: 'member', news: news.member },
+                {
+                  key: 'desk',
+                  label: nurse ? 'Nurse' : 'Coordinator',
+                  icon: helperIcon,
+                  news: news.desk,
+                },
+              ]}
+            />
+            <TabPanel idBase="side" k="member" active={side === 'member'}>
+              <div ref={memberArea}>{member}</div>
+            </TabPanel>
+            <TabPanel idBase="side" k="desk" active={side === 'desk'}>
+              <div ref={deskArea}>{desk}</div>
+            </TabPanel>
           </div>
         )}
       </div>
@@ -118,10 +233,19 @@ function Handoff() {
 export function App() {
   return (
     <Shell
-      name="Care Handoff" slug="care-handoff"
+      name="Care Handoff"
+      slug="care-handoff"
       purpose="A member asks a health plan’s AI assistant for help. When it reaches the edge of what it knows, it hands the conversation to a care coordinator, along with everything the member already explained."
-      tryThis={['Ask about the bill, then choose Bring in Amara.', 'Clear a fact before you share it, and see that it never reaches the coordinator.', 'Switch to An urgent symptom and watch the assistant stop.']}
-      limits={['The assistant follows a script. No AI model is running.', 'It has not been tested with members or care teams.', 'The urgent words are a short sample, not a clinical screening list.']}
+      tryThis={[
+        'Ask about the bill, then choose Bring in Amara.',
+        'Clear a fact before you share it, and see that it never reaches the coordinator.',
+        'Switch to An urgent symptom and watch the assistant stop.',
+      ]}
+      limits={[
+        'The assistant follows a script. No AI model is running.',
+        'It has not been tested with members or care teams.',
+        'The urgent words are a short sample, not a clinical screening list.',
+      ]}
     >
       <Handoff />
     </Shell>
