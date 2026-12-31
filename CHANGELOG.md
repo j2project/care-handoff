@@ -2,6 +2,12 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Turning a tablet, or otherwise crossing the two-column width, no longer erases what was typed or chosen and not yet sent. The screen in use stays in view.
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

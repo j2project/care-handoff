@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { connect } from './views';
+import type { Page } from '@playwright/test';
+import { connect, share } from './views';
 
 test('a bill question goes from the assistant to a person and back, once', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -150,4 +151,63 @@ test('starting over leaves nothing behind', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Notifications' })).toHaveCount(0);
   await connect(page);
   await expect(page.getByRole('textbox', { name: 'Message to Rosa M.' })).toHaveValue('');
+});
+
+/** Turning a tablet takes the page across the two-column width, in both directions. */
+async function turn(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  // The layout changes in script. Wait for it, or a check can run on the old screen.
+  await expect(page.getByRole('tablist', { name: 'Whose screen' })).toHaveCount(
+    width < 1024 ? 1 : 0,
+  );
+}
+
+test('a half-written message survives turning a tablet, both ways', async ({ page }) => {
+  await page.goto('/');
+  await turn(page, 1440);
+  const box = page.getByRole('textbox', { name: 'Your message' });
+  await box.fill('About my bill from');
+  await turn(page, 800);
+  await expect(box).toHaveValue('About my bill from');
+  await box.fill('About my bill from March');
+  await turn(page, 1440);
+  await expect(box).toHaveValue('About my bill from March');
+});
+
+test('a note added to the summary survives turning a tablet', async ({ page }) => {
+  await page.goto('/');
+  await turn(page, 800);
+  await page.getByRole('button', { name: /640 bill/ }).click();
+  await page.getByRole('button', { name: /in network/ }).click();
+  await page.getByRole('button', { name: 'Bring in Amara' }).click();
+  const note = page.getByRole('textbox', { name: /Anything to add/ });
+  await note.fill('Please call after 5.');
+  await turn(page, 1440);
+  await expect(note).toHaveValue('Please call after 5.');
+});
+
+test('the coordinator’s edited message stays, and stays in view, after turning', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await turn(page, 1440);
+  await share(page);
+  const first = page.getByRole('textbox', { name: 'First message' });
+  await first.fill('Hi Luis, I have read all of it.');
+  await turn(page, 800);
+  await expect(first).toBeVisible();
+  await expect(first).toHaveValue('Hi Luis, I have read all of it.');
+});
+
+test('closing a case can be finished after turning a tablet', async ({ page }) => {
+  await page.goto('/');
+  await turn(page, 1440);
+  await connect(page);
+  await page.getByRole('button', { name: 'No, it isn’t' }).click();
+  await page.getByRole('button', { name: 'Close with next steps' }).click();
+  await page.getByRole('radio', { name: /appeal together/ }).check();
+  await turn(page, 800);
+  await expect(page.getByRole('radio', { name: /appeal together/ })).toBeChecked();
+  await page.getByRole('button', { name: 'Send and close' }).click();
+  await expect(page.getByRole('heading', { name: 'Case closed' })).toBeVisible();
 });
