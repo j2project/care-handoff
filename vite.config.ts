@@ -6,5 +6,15 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: { outDir: 'dist', sourcemap: true },
-  test: { environment: 'jsdom', include: ['test/**/*.test.{ts,tsx}'] },
+  test: {
+    environment: 'jsdom',
+    include: ['test/**/*.test.{ts,tsx}'],
+    // The rules. The browser tests cover the screens.
+    coverage: {
+      provider: 'v8',
+      include: ['src/domain.ts', 'src/scenarios.ts'],
+      reporter: ['text'],
+      thresholds: { lines: 80, branches: 60 },
+    },
+  },
 });
