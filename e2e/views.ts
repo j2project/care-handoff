@@ -1,8 +1,13 @@
 import type { Page } from '@playwright/test';
 
-export interface View { name: string; path: string; go?: (page: Page) => Promise<void> }
+export interface View {
+  name: string;
+  path: string;
+  go?: (page: Page) => Promise<void>;
+}
 
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }).filter({ visible: true }).first();
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name }).filter({ visible: true }).first();
 const side = async (page: Page, name: 'Member' | 'Coordinator' | 'Nurse') => {
   const tab = page.getByRole('tab', { name: new RegExp(name) });
   if (await tab.count()) await tab.first().click();
@@ -25,14 +30,39 @@ export async function connect(page: Page) {
 
 export const VIEWS: readonly View[] = [
   { name: 'Start', path: '/' },
-  { name: 'Checking the summary', path: '/', go: async (p) => { await askAboutBill(p); await button(p, 'Bring in Amara').click(); } },
+  {
+    name: 'Checking the summary',
+    path: '/',
+    go: async (p) => {
+      await askAboutBill(p);
+      await button(p, 'Bring in Amara').click();
+    },
+  },
   { name: 'Waiting', path: '/', go: share },
-  { name: 'Closing the case', path: '/', go: async (p) => { await connect(p); await button(p, 'No, it isn’t').click(); await button(p, 'Close with next steps').click(); } },
-  { name: 'Urgent', path: '/', go: async (p) => {
-    await p.getByRole('tab', { name: /urgent symptom/ }).click();
-    await button(p, /blood pressure pill/).click();
-    await button(p, /chest pressure/).click();
-    await side(p, 'Nurse');
-  } },
-  { name: 'About', path: '/', go: async (p) => { await p.getByRole('button', { name: 'About this prototype' }).click(); } },
+  {
+    name: 'Closing the case',
+    path: '/',
+    go: async (p) => {
+      await connect(p);
+      await button(p, 'No, it isn’t').click();
+      await button(p, 'Close with next steps').click();
+    },
+  },
+  {
+    name: 'Urgent',
+    path: '/',
+    go: async (p) => {
+      await p.getByRole('tab', { name: /urgent symptom/ }).click();
+      await button(p, /blood pressure pill/).click();
+      await button(p, /chest pressure/).click();
+      await side(p, 'Nurse');
+    },
+  },
+  {
+    name: 'About',
+    path: '/',
+    go: async (p) => {
+      await p.getByRole('button', { name: 'About this prototype' }).click();
+    },
+  },
 ];

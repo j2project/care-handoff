@@ -69,7 +69,8 @@ test('an emergency during a billing chat goes to the nurse', async ({ page }) =>
   await page.goto('/');
   await connect(page);
   // The drawing beside the headline shows the same person as the desk below it.
-  const drawn = page.locator('.pass[data-to] svg'), desk = page.locator('.sides > :last-child > .j-head svg');
+  const drawn = page.locator('.pass[data-to] svg'),
+    desk = page.locator('.sides > :last-child > .j-head svg');
   const coordinator = await drawn.innerHTML();
   expect(await desk.innerHTML()).toBe(coordinator);
   await page.getByRole('textbox', { name: 'Your message' }).fill('My chest hurts');
