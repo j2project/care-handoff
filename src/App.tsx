@@ -1,11 +1,11 @@
 import { useReducer, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import {
   Button,
   Heading,
   IconTile,
   Shell,
   Steps,
-  TabPanel,
   Tabs,
   glide,
   useClearNotifications,
@@ -36,6 +36,42 @@ const URGENT: readonly StepItem[] = [
   { label: 'Assistant stopped', icon: 'stopped', tone: 'stopped' },
   { label: 'Calling', icon: 'phone' },
 ];
+
+/** One person’s screen: a column when there is room for two, a tab panel when there isn’t. */
+function Screen({
+  k,
+  wide,
+  side,
+  onUse,
+  area,
+  children,
+}: {
+  k: Side;
+  wide: boolean;
+  side: Side;
+  onUse: (k: Side) => void;
+  area: RefObject<HTMLDivElement | null>;
+  children: ReactNode;
+}) {
+  return (
+    // Nothing is done with this box itself. It only notes which side’s controls have focus.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      ref={area}
+      className={wide ? 'stack' : undefined}
+      role={wide ? undefined : 'tabpanel'}
+      id={wide ? undefined : `side-panel-${k}`}
+      aria-labelledby={wide ? undefined : `side-tab-${k}`}
+      hidden={!wide && side !== k}
+      // The side in use is the one that stays in view when the two columns become one.
+      onFocus={() => {
+        if (wide && side !== k) onUse(k);
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 function Handoff() {
   const [state, dispatch] = useReducer(reduce, SCENARIOS[0], start);
@@ -190,23 +226,10 @@ function Handoff() {
           </Button>
         </div>
 
-        {wide ? (
-          <div className="sides">
-            <div className="stack" ref={memberArea}>
-              <Heading level={2} tile icon="member" sub={scenario.member}>
-                Member
-              </Heading>
-              {member}
-            </div>
-            <div className="stack" ref={deskArea}>
-              <Heading level={2} tile tone="person" icon={helperIcon} sub={helper}>
-                {nurse ? 'Nurse' : 'Care coordinator'}
-              </Heading>
-              {desk}
-            </div>
-          </div>
-        ) : (
-          <div className="stack">
+        {/* Both screens stay in the same place at every width, so turning a tablet rebuilds nothing:
+            a half-written message, a ticked choice or an open dialog is still there. */}
+        <div className={wide ? 'sides' : 'stack'}>
+          {!wide && (
             <Tabs
               label="Whose screen"
               idBase="side"
@@ -222,14 +245,24 @@ function Handoff() {
                 },
               ]}
             />
-            <TabPanel idBase="side" k="member" active={side === 'member'}>
-              <div ref={memberArea}>{member}</div>
-            </TabPanel>
-            <TabPanel idBase="side" k="desk" active={side === 'desk'}>
-              <div ref={deskArea}>{desk}</div>
-            </TabPanel>
-          </div>
-        )}
+          )}
+          <Screen k="member" wide={wide} side={side} onUse={change} area={memberArea}>
+            {wide && (
+              <Heading level={2} tile icon="member" sub={scenario.member}>
+                Member
+              </Heading>
+            )}
+            {member}
+          </Screen>
+          <Screen k="desk" wide={wide} side={side} onUse={change} area={deskArea}>
+            {wide && (
+              <Heading level={2} tile tone="person" icon={helperIcon} sub={helper}>
+                {nurse ? 'Nurse' : 'Care coordinator'}
+              </Heading>
+            )}
+            {desk}
+          </Screen>
+        </div>
       </div>
     </div>
   );
