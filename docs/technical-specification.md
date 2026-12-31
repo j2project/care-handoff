@@ -1,6 +1,6 @@
 # Technical specification: Care Handoff
 
-Version 1.1.0. A prototype on made-up data. Not for clinical use.
+Version 1.2.0. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
@@ -15,13 +15,13 @@ Show how an AI assistant can hand a health plan member to a care coordinator wit
 | ID | The app must | Checked by |
 |---|---|---|
 | H1 | Send nothing to a coordinator until the member agrees | Unit test, and a type that only consent can create |
-| H2 | Leave out every fact the member removed, from the summary and from the coordinator’s drafted message | Unit test |
-| H3 | Stop on urgent words, by rule, wherever the member can type: in the chat, in text added to the summary, and with a person in the chat | Unit tests |
+| H2 | Leave out every fact the member removed, from the summary and from everything the coordinator can send, and keep it out if the member goes back | Unit tests across every situation |
+| H3 | Stop on urgent words, by rule, wherever the member can type: in the chat, in text added to the summary whether it’s shared or not, and with a person in the chat | Unit tests |
 | H4 | Offer a person whenever the member asks for one | Unit test |
 | H5 | Say so when it doesn’t understand, and not guess | Unit test |
 | H6 | Keep a case open while any question is unchecked | Unit test |
 | H7 | Show corrections as corrections, in the coordinator’s name | Unit and browser tests |
-| H8 | Tell a phone user when the hidden side changes | Browser test |
+| H8 | Tell a phone user when the hidden side changes, and always in an emergency | Unit and browser tests |
 | H9 | Never put a loader in front of urgent words | Browser test |
 | H10 | Meet WCAG 2.2 AA in automated checks, in light and dark | Browser tests with axe |
 | H11 | Fit 320 to 1440 px with no sideways scroll | Browser tests |
@@ -30,6 +30,8 @@ Show how an AI assistant can hand a health plan member to a care coordinator wit
 | H14 | Bring in a nurse for every emergency, and never ask the member to wait for a call before calling 911 | Unit and browser tests |
 | H15 | Offer 988 as well as 911 when someone mentions self-harm | Unit and browser tests |
 | H16 | Show the same helper in the opening drawing as on the desk, also in an emergency | Browser test |
+| H17 | Keep the keyboard’s place in the message field while the assistant works | Browser test |
+| H18 | Keep the case when someone chooses the situation that is already open | Browser test |
 
 ## 3. Architecture
 
@@ -67,7 +69,7 @@ stateDiagram-v2
   connected --> resolved: every question checked, matching next step chosen
   assisting --> urgent: urgent words
   offered --> urgent: urgent words
-  reviewing --> urgent: urgent words added
+  reviewing --> urgent: urgent words added, shared or not
   connected --> urgent: urgent words
 ```
 
@@ -103,10 +105,10 @@ Not done: a pass with a real screen reader, and a test with people who use assis
 
 | Layer | Tool | What it covers |
 |---|---|---|
-| Rules | Vitest | H1 to H7, H12, H14, H15 |
-| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H16, focus return, page titles |
-| Six views, two themes, two widths | Playwright with axe | H10 |
-| Six views at five widths | Playwright | H11, target sizes, clipped text, an explanation on every button |
+| Rules | Vitest | H1 to H8, H12, H14, H15 |
+| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H18, focus return, page titles |
+| Eight views, two themes, two widths | Playwright with axe | H10 |
+| Eight views at five widths | Playwright | H11, target sizes, clipped text, an explanation on every button |
 
 Run everything with `npm run check`.
 

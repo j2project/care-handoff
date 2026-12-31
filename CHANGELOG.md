@@ -2,6 +2,31 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-30
+
+### Added
+
+- A contributing guide, a security policy and a pull request template.
+
+### Changed
+
+- The shared parts are version 1.2.0 of the library. A double-click on Undo takes back one change, a message that needs an answer stays, and the second half of a double-click presses nothing new.
+- Prettier formats every file, the lint rules use type information, and GitHub measures how much of the rules the unit tests run.
+
+### Fixed
+
+- Two messages told the coordinator that the member had checked the directory, even when the member had removed that fact. They no longer mention it.
+- A fact that was removed came back after Not now. It stays removed.
+- Not now ignored urgent words typed under “Anything to add?”. They now stop the assistant.
+- On a phone, an emergency with a coordinator in the chat didn’t mark the nurse’s side as new.
+- The summary could give “I’d like to talk to a person” as the need, although the member had said more. It uses what they said.
+- Choosing the situation that was already open threw the case away.
+- The message field disappeared while the assistant worked, and the keyboard lost its place.
+- Cancel left the error in the closing dialog.
+- A closed case said “Reply here”, but it has no reply box. It now says to start a new chat.
+- After an hour of messages the clock showed 10:60.
+- If a screen breaks, a message and a button appear instead of an empty page.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

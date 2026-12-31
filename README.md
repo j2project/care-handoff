@@ -4,7 +4,7 @@
 
 An AI assistant hands a health plan member to a care coordinator, and the member doesn’t have to explain anything twice.
 
-**[Try it](https://j2project.github.io/care-handoff/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.1.0.md)
+**[Try it](https://j2project.github.io/care-handoff/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.2.0.md)
 
 ![The member’s chat beside the care coordinator’s desk](docs/images/start.png)
 
@@ -49,7 +49,7 @@ npm install
 npm run dev
 ```
 
-`npm run check` runs everything: types, lint, unit tests, the build and the browser tests. The browser tests look for WCAG 2.2 AA problems in light and dark, and they check the layout at five widths from 320 to 1440 px. They use the Chrome on your computer.
+`npm run check` runs everything: formatting, types, lint, unit tests, the build and the browser tests. The browser tests look for WCAG 2.2 AA problems in light and dark, and they check the layout at five widths from 320 to 1440 px. They use the Chrome on your computer.
 
 ## Limits
 
