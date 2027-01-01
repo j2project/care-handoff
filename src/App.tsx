@@ -263,6 +263,11 @@ function Handoff() {
             {desk}
           </Screen>
         </div>
+        {/* The nurse’s side may be off screen, or not where the reader is. This says it once. It is polite, so it
+            should not interrupt the member’s instruction: in this demo both people share the page. */}
+        <p className="vh" role="status" data-tells="nurse">
+          {urgent && !phase.calledBack ? `For ${NURSE}: call ${scenario.member} now.` : ''}
+        </p>
       </div>
     </div>
   );

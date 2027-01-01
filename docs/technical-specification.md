@@ -1,6 +1,6 @@
 # Technical specification: Care Handoff
 
-Version 1.2.0. A prototype on made-up data. Not for clinical use.
+Version 1.2.1. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
@@ -32,6 +32,8 @@ Show how an AI assistant can hand a health plan member to a care coordinator wit
 | H16 | Show the same helper in the opening drawing as on the desk, also in an emergency | Browser test |
 | H17 | Keep the keyboard’s place in the message field while the assistant works | Browser test |
 | H18 | Keep the case when someone chooses the situation that is already open | Browser test |
+| H19 | Put the keyboard on the emergency instruction when a case turns urgent, one Tab before the call button | Browser tests |
+| H20 | Say in words, once, that the nurse should call, also when the nurse’s side is hidden | Browser test |
 
 ## 3. Architecture
 
@@ -83,7 +85,9 @@ All records are constants in `scenarios.ts`. Nothing is stored except the theme 
 
 ## 6. Accessibility
 
-- The conversation is a `log` region, so new messages are read out.
+- The conversation is a `log` region, so new messages should be read out.
+- When a case turns urgent, the keyboard goes to the instruction in the chat.
+- A status line outside both screens tells the nurse’s side once. It is polite, so it should not interrupt the member’s instruction. The order hasn’t been checked by ear.
 - Dialogs use the native `dialog` element: focus stays in, Escape closes, focus returns.
 - Each status has a word and a drawing as well as a color.
 - Dashed outline means “only the AI stands behind this”. A person’s words have a solid outline.
@@ -96,7 +100,7 @@ Not done: a pass with a real screen reader, and a test with people who use assis
 | Moment | What happens |
 |---|---|
 | The assistant is working | It names what it’s reading, such as “Opening: Claim summary, November 20” |
-| Urgent words | No loader. The stop appears at once |
+| Urgent words | No loader. The stop appears at once and takes the keyboard |
 | The summary is shared, or a person joins | A notification bounces in at the bottom and leaves after six seconds |
 | The case closes | A check draws itself, then a recap gives the next step |
 | Another situation or screen | It glides in, in about a quarter of a second |
@@ -106,7 +110,7 @@ Not done: a pass with a real screen reader, and a test with people who use assis
 | Layer | Tool | What it covers |
 |---|---|---|
 | Rules | Vitest | H1 to H8, H12, H14, H15 |
-| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H18, focus return, page titles |
+| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H20, focus return, page titles |
 | Eight views, two themes, two widths | Playwright with axe | H10 |
 | Eight views at five widths | Playwright | H11, target sizes, clipped text, an explanation on every button |
 
