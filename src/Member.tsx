@@ -24,6 +24,8 @@ function Bubble({ m, coordinator }: { m: Message; coordinator: string }) {
       data-from={m.from}
       data-kind={m.kind}
       data-tone={m.kind === 'stop' ? 'stopped' : m.from === 'coordinator' ? 'person' : undefined}
+      // The instruction in an emergency can take the keyboard. Nothing else in the chat does.
+      tabIndex={m.kind === 'stop' ? -1 : undefined}
     >
       <p className="bubble__who">
         {m.from !== 'member' && (
@@ -157,6 +159,12 @@ export function MemberView({
       behavior: calm() ? 'instant' : 'smooth',
     });
   }, [messages.length, work, phase.at]);
+  // An emergency takes the keyboard to the instruction, so a screen reader reads it now and not as one more
+  // line in the chat. One Tab further is the call button.
+  useEffect(() => {
+    if (phase.at === 'urgent')
+      log.current?.querySelector<HTMLElement>('[data-kind="stop"]')?.focus({ preventScroll: true });
+  }, [phase.at]);
 
   const next = scenario.turns[turn];
   const canType = phase.at === 'assisting' || phase.at === 'offered' || phase.at === 'connected';

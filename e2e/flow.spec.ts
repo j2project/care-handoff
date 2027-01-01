@@ -102,6 +102,16 @@ test.describe('with motion on', () => {
     await expect(page.getByText('The AI assistant is working')).toBeHidden();
   });
 
+  test('H19 the instruction takes the keyboard also when the screen glides', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: /640 bill/ }).click();
+    await page.getByRole('button', { name: /in network/ }).click();
+    await page.getByRole('button', { name: 'Bring in Amara' }).click();
+    await page.getByRole('textbox', { name: /Anything to add/ }).fill('I have chest pain');
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(page.locator('.bubble[data-kind="stop"]')).toBeFocused();
+  });
+
   test('urgent words never wait behind a loader', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('textbox', { name: 'Your message' }).fill('I have chest pain');
@@ -133,6 +143,62 @@ test('thoughts of self-harm bring up 988 first, and 911', async ({ page }) => {
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByRole('button', { name: 'Call or text 988' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Call 911' })).toBeVisible();
+});
+
+// A screen reader reads what takes the keyboard. Without this, the instruction is one more line in the chat.
+for (const [how, send] of [
+  [
+    'typed',
+    async (page: Page) => {
+      const box = page.getByRole('textbox', { name: 'Your message' });
+      await box.fill('I have chest pain');
+      await box.press('Enter');
+    },
+  ],
+  [
+    'pressed as a suggestion',
+    async (page: Page) => {
+      await page.getByRole('tab', { name: /urgent symptom/ }).click();
+      await page.getByRole('button', { name: /blood pressure pill/ }).click();
+      await page.getByRole('button', { name: /chest pressure/ }).click();
+    },
+  ],
+  [
+    'added to a summary that isn’t shared',
+    async (page: Page) => {
+      await page.getByRole('button', { name: /640 bill/ }).click();
+      await page.getByRole('button', { name: /in network/ }).click();
+      await page.getByRole('button', { name: 'Bring in Amara' }).click();
+      await page.getByRole('textbox', { name: /Anything to add/ }).fill('I have chest pain');
+      await page.getByRole('button', { name: 'Not now' }).click();
+    },
+  ],
+] as const) {
+  test(`H19 urgent words ${how} put the keyboard on the instruction, with Call 911 next`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await send(page);
+    const instruction = page.locator('.bubble[data-kind="stop"]');
+    await expect(instruction).toContainText('Call 911 now');
+    await expect(instruction).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Call 911' })).toBeFocused();
+  });
+}
+
+test('H20 the nurse’s side is told once in words, also when it is off screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const told = page.getByRole('status').filter({ hasText: 'For Nurse Okafor: call Rosa M. now.' });
+  await expect(told).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Your message' }).fill('I have chest pain');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  await expect(told).toHaveCount(1);
+  await page.getByRole('tab', { name: /Nurse/ }).click();
+  await page.getByRole('button', { name: 'I’m calling now' }).click();
+  await expect(told).toHaveCount(0);
 });
 
 test('the browser tab says where the case is', async ({ page }) => {
