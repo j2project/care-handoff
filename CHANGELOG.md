@@ -11,6 +11,8 @@ Notable changes to Care Handoff. The format follows [Keep a Changelog](https://k
 
 ### Fixed
 
+- Making the window shorter, or a font that came late, could leave part or all of the emergency instruction out of view in the chat. The chat now keeps to its end, unless you’ve scrolled up to read.
+- On some laptop screens the Call 911 button started partly below the window. When a case turns urgent, the page now moves just far enough to show it.
 - Nothing set the emergency instruction apart for a screen reader. It was one more line in the chat.
 - A screen reader wasn’t told that the nurse had an urgent case. A line that says so is now on the page, also when the nurse’s side is off screen.
 - Turning a tablet, or otherwise crossing the two-column width, no longer erases what was typed or chosen and not yet sent. The side you last worked in stays in view.

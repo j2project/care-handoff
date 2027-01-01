@@ -34,6 +34,8 @@ Show how an AI assistant can hand a health plan member to a care coordinator wit
 | H18 | Keep the case when someone chooses the situation that is already open | Browser test |
 | H19 | Put the keyboard on the emergency instruction when a case turns urgent, one Tab before the call button | Browser tests |
 | H20 | Say in words, once, that the nurse should call, also when the nurse’s side is hidden | Browser test |
+| H21 | Keep the emergency instruction in view in the chat when the window gets shorter or fonts come late, and leave somebody who has scrolled up | Browser tests |
+| H22 | Show the call button without scrolling at the moment a case turns urgent | Browser tests |
 
 ## 3. Architecture
 
@@ -86,7 +88,8 @@ All records are constants in `scenarios.ts`. Nothing is stored except the theme 
 ## 6. Accessibility
 
 - The conversation is a `log` region, so new messages should be read out.
-- When a case turns urgent, the keyboard goes to the instruction in the chat.
+- When a case turns urgent, the keyboard goes to the instruction in the chat, and the page moves to show the call button.
+- The chat keeps to its end when its size changes, unless somebody has scrolled up to read.
 - A status line outside both screens tells the nurse’s side once. It is polite, so it should not interrupt the member’s instruction. The order hasn’t been checked by ear.
 - Dialogs use the native `dialog` element: focus stays in, Escape closes, focus returns.
 - Each status has a word and a drawing as well as a color.
@@ -110,7 +113,7 @@ Not done: a pass with a real screen reader, and a test with people who use assis
 | Layer | Tool | What it covers |
 |---|---|---|
 | Rules | Vitest | H1 to H8, H12, H14, H15 |
-| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H20, focus return, page titles |
+| Whole flow, keyboard, phone tabs | Playwright | H7 to H9, H13 to H22, focus return, page titles |
 | Eight views, two themes, two widths | Playwright with axe | H10 |
 | Eight views at five widths | Playwright | H11, target sizes, clipped text, an explanation on every button |
 
