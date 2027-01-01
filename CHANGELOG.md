@@ -2,10 +2,17 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.1] - 2027-01-01
+
+### Changed
+
+- When a case turns urgent, the keyboard goes to the instruction in the chat, and one Tab further is the call button. Screen readers read what takes the keyboard. Nobody has listened to it yet.
+- The shared parts are version 1.3.0 of the library. Closing a message with the keyboard puts focus back where it was, a tooltip stays clear of the control in use, tabs wrap on a phone, and the ring of the open tab is darker.
 
 ### Fixed
 
+- Nothing set the emergency instruction apart for a screen reader. It was one more line in the chat.
+- A screen reader wasn’t told that the nurse had an urgent case. A line that says so is now on the page, also when the nurse’s side is off screen.
 - Turning a tablet, or otherwise crossing the two-column width, no longer erases what was typed or chosen and not yet sent. The screen in use stays in view.
 
 ## [1.2.0] - 2026-12-30
