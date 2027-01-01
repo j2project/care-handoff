@@ -235,6 +235,12 @@ const settled = (page: Page) =>
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
 
+/** A late font makes the chat longer, and the chat follows. A test reads its place after that. */
+const atRest = async (page: Page) => {
+  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
+};
+
 test('H21 the instruction stays in sight in the chat when the window gets shorter', async ({
   page,
 }) => {
@@ -268,6 +274,7 @@ test('H21 somebody who has scrolled up to read is left where they are', async ({
   await page.goto('/');
   await suggested(page);
   await expect.poll(() => shownInChat(page)).toBe(100);
+  await atRest(page);
   const chat = page.getByRole('log');
   await chat.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
   await settled(page);
@@ -300,6 +307,7 @@ test('H21 opening a source doesn’t make the chat run to its end', async ({ pag
   await page.goto('/');
   await suggested(page);
   await expect.poll(() => shownInChat(page)).toBe(100);
+  await atRest(page);
   const chat = page.getByRole('log');
   const at = () => chat.evaluate((el) => el.scrollTop);
   const before = await at();
