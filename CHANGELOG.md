@@ -2,18 +2,26 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.2.1] - 2027-01-01
+## [1.2.2] - 2027-01-01
 
 ### Changed
 
-- When a case turns urgent, the keyboard goes to the instruction in the chat, and one Tab further is the call button. A screen reader should read what takes the keyboard. Nobody has listened to it yet.
-- The shared parts are version 1.3.0 of the library. Closing a message with the keyboard puts focus back on the control you came from, a tooltip keeps clear of the control in use where there’s room, tabs wrap on a phone, and the ring of the open tab is darker.
 - A case that turns urgent clears any notice still on the screen, so none lies over the call button.
 
 ### Fixed
 
 - Making the window shorter, or a font that came late, could leave part or all of the emergency instruction out of view in the chat. When its size changes, the chat now keeps to its end, unless you’ve scrolled up to read or have opened a source.
 - On some laptop screens the Call 911 button started partly below the window, and on a phone held sideways the instruction could start above it. When a case turns urgent, the page now moves as little as it takes to show both.
+
+## [1.2.1] - 2027-01-01
+
+### Changed
+
+- When a case turns urgent, the keyboard goes to the instruction in the chat, and one Tab further is the call button. A screen reader should read what takes the keyboard. Nobody has listened to it yet.
+- The shared parts are version 1.3.0 of the library. Closing a message with the keyboard puts focus back on the control you came from, a tooltip keeps clear of the control in use where there’s room, tabs wrap on a phone, and the ring of the open tab is darker.
+
+### Fixed
+
 - Nothing set the emergency instruction apart for a screen reader. It was one more line in the chat.
 - A screen reader wasn’t told that the nurse had an urgent case. A line that says so is now on the page, also when the nurse’s side is off screen.
 - Turning a tablet, or otherwise crossing the two-column width, no longer erases what was typed or chosen and not yet sent. The side you last worked in stays in view.

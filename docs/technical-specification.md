@@ -1,6 +1,6 @@
 # Technical specification: Care Handoff
 
-Version 1.2.1. A prototype on made-up data. Not for clinical use.
+Version 1.2.2. A prototype on made-up data. Not for clinical use.
 
 ## 1. Purpose and scope
 
