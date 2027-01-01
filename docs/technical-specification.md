@@ -85,9 +85,9 @@ All records are constants in `scenarios.ts`. Nothing is stored except the theme 
 
 ## 6. Accessibility
 
-- The conversation is a `log` region, so new messages are read out.
+- The conversation is a `log` region, so new messages should be read out.
 - When a case turns urgent, the keyboard goes to the instruction in the chat.
-- A status line outside both screens tells the nurse’s side once. It is polite, so it waits for the member’s message.
+- A status line outside both screens tells the nurse’s side once. It is polite, so it should not interrupt the member’s instruction. The order hasn’t been checked by ear.
 - Dialogs use the native `dialog` element: focus stays in, Escape closes, focus returns.
 - Each status has a word and a drawing as well as a color.
 - Dashed outline means “only the AI stands behind this”. A person’s words have a solid outline.

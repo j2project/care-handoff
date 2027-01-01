@@ -159,7 +159,7 @@ export function MemberView({
       behavior: calm() ? 'instant' : 'smooth',
     });
   }, [messages.length, work, phase.at]);
-  // An emergency takes the keyboard to the instruction, so a screen reader reads it now and not as one more
+  // An emergency takes the keyboard to the instruction, so a screen reader should read it now and not as one more
   // line in the chat. One Tab further is the call button.
   useEffect(() => {
     if (phase.at === 'urgent')

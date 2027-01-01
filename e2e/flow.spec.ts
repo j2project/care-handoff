@@ -145,16 +145,21 @@ test('thoughts of self-harm bring up 988 first, and 911', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Call 911' })).toBeVisible();
 });
 
-// A screen reader reads what takes the keyboard. Without this, the instruction is one more line in the chat.
-for (const [how, send] of [
-  [
-    'typed',
-    async (page: Page) => {
-      const box = page.getByRole('textbox', { name: 'Your message' });
-      await box.fill('I have chest pain');
-      await box.press('Enter');
-    },
-  ],
+// A screen reader should read what takes the keyboard. Without this, the instruction is one more line in the chat.
+const typed = (words: string) => async (page: Page) => {
+  const box = page.getByRole('textbox', { name: 'Your message' });
+  await box.fill(words);
+  await box.press('Enter');
+};
+const added = (button: string) => async (page: Page) => {
+  await page.getByRole('button', { name: /640 bill/ }).click();
+  await page.getByRole('button', { name: /in network/ }).click();
+  await page.getByRole('button', { name: 'Bring in Amara' }).click();
+  await page.getByRole('textbox', { name: /Anything to add/ }).fill('I have chest pain');
+  await page.getByRole('button', { name: button }).click();
+};
+for (const [how, send, words, call] of [
+  ['typed', typed('I have chest pain'), 'Call 911 now', 'Call 911'],
   [
     'pressed as a suggestion',
     async (page: Page) => {
@@ -162,43 +167,60 @@ for (const [how, send] of [
       await page.getByRole('button', { name: /blood pressure pill/ }).click();
       await page.getByRole('button', { name: /chest pressure/ }).click();
     },
+    'Call 911 now',
+    'Call 911',
   ],
+  ['added to a summary that isn’t shared', added('Not now'), 'Call 911 now', 'Call 911'],
+  ['added to a summary that is shared', added('Share with Amara'), 'Call 911 now', 'Call 911'],
   [
-    'added to a summary that isn’t shared',
+    'typed with a person in the chat',
     async (page: Page) => {
-      await page.getByRole('button', { name: /640 bill/ }).click();
-      await page.getByRole('button', { name: /in network/ }).click();
-      await page.getByRole('button', { name: 'Bring in Amara' }).click();
-      await page.getByRole('textbox', { name: /Anything to add/ }).fill('I have chest pain');
-      await page.getByRole('button', { name: 'Not now' }).click();
+      await connect(page);
+      await typed('My chest hurts')(page);
     },
+    'Call 911 now',
+    'Call 911',
   ],
+  ['about self-harm', typed('I want to die'), 'Call or text 988 now', 'Call or text 988'],
 ] as const) {
-  test(`H19 urgent words ${how} put the keyboard on the instruction, with Call 911 next`, async ({
+  test(`H19 urgent words ${how} put the keyboard on the instruction, with ${call} next`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await send(page);
     const instruction = page.locator('.bubble[data-kind="stop"]');
-    await expect(instruction).toContainText('Call 911 now');
+    await expect(instruction).toContainText(words);
     await expect(instruction).toBeFocused();
+    await expect(instruction).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Call 911' })).toBeFocused();
+    const button = page.getByRole('button', { name: call });
+    await expect(button).toBeFocused();
+    await expect(button).toBeInViewport({ ratio: 1 });
   });
 }
+
+test('H19 starting the call leaves the keyboard on the nurse’s side', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await typed('I have chest pain')(page);
+  await page.getByRole('button', { name: 'I’m calling now' }).click();
+  await expect(page.locator('.urgent')).toBeFocused();
+});
 
 test('H20 the nurse’s side is told once in words, also when it is off screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const told = page.getByRole('status').filter({ hasText: 'For Nurse Okafor: call Rosa M. now.' });
-  await expect(told).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Your message' }).fill('I have chest pain');
-  await page.getByRole('button', { name: 'Send message' }).click();
-  await expect(told).toHaveCount(1);
+  // The line is there and empty before it speaks. One that arrives already filled often isn’t read.
+  const line = page.locator('[data-tells="nurse"]');
+  await expect(line).toBeAttached();
+  await expect(line).toHaveText('');
+  await typed('I have chest pain')(page);
+  await expect(line).toHaveText('For Nurse Okafor: call Rosa M. now.');
+  await expect(page.locator('.bubble[data-kind="stop"]')).toBeInViewport({ ratio: 1 });
   await page.getByRole('tab', { name: /Nurse/ }).click();
   await page.getByRole('button', { name: 'I’m calling now' }).click();
-  await expect(told).toHaveCount(0);
+  await expect(line).toHaveText('');
 });
 
 test('the browser tab says where the case is', async ({ page }) => {
