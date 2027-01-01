@@ -151,6 +151,11 @@ const typed = (words: string) => async (page: Page) => {
   await box.fill(words);
   await box.press('Enter');
 };
+const suggested = async (page: Page) => {
+  await page.getByRole('tab', { name: /urgent symptom/ }).click();
+  await page.getByRole('button', { name: /blood pressure pill/ }).click();
+  await page.getByRole('button', { name: /chest pressure/ }).click();
+};
 const added = (button: string) => async (page: Page) => {
   await page.getByRole('button', { name: /640 bill/ }).click();
   await page.getByRole('button', { name: /in network/ }).click();
@@ -160,16 +165,8 @@ const added = (button: string) => async (page: Page) => {
 };
 for (const [how, send, words, call] of [
   ['typed', typed('I have chest pain'), 'Call 911 now', 'Call 911'],
-  [
-    'pressed as a suggestion',
-    async (page: Page) => {
-      await page.getByRole('tab', { name: /urgent symptom/ }).click();
-      await page.getByRole('button', { name: /blood pressure pill/ }).click();
-      await page.getByRole('button', { name: /chest pressure/ }).click();
-    },
-    'Call 911 now',
-    'Call 911',
-  ],
+  ['pressed as a suggestion', suggested, 'Call 911 now', 'Call 911'],
+
   ['added to a summary that isn’t shared', added('Not now'), 'Call 911 now', 'Call 911'],
   ['added to a summary that is shared', added('Share with Amara'), 'Call 911 now', 'Call 911'],
   [
@@ -188,17 +185,15 @@ for (const [how, send, words, call] of [
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    // The test is quicker than a person. Fonts that arrive late move the chat after it has scrolled.
-    await page.evaluate(() => document.fonts.ready);
     await send(page);
     const instruction = page.locator('.bubble[data-kind="stop"]');
     await expect(instruction).toContainText(words);
     await expect(instruction).toBeFocused();
     await expect(instruction).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press('Tab');
     const button = page.getByRole('button', { name: call });
-    await expect(button).toBeFocused();
     await expect(button).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
   });
 }
 
@@ -213,7 +208,6 @@ test('H19 starting the call leaves the keyboard on the nurse’s side', async ({
 test('H20 the nurse’s side is told once in words, also when it is off screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
   // The line is there and empty before it speaks. One that arrives already filled often isn’t read.
   const line = page.locator('[data-tells="nurse"]');
   await expect(line).toBeAttached();
@@ -224,6 +218,202 @@ test('H20 the nurse’s side is told once in words, also when it is off screen',
   await page.getByRole('tab', { name: /Nurse/ }).click();
   await page.getByRole('button', { name: 'I’m calling now' }).click();
   await expect(line).toHaveText('');
+});
+
+/** How much of the emergency instruction shows inside the chat, in percent. */
+const shownInChat = (page: Page) =>
+  page.locator('.bubble[data-kind="stop"]').evaluate((bubble) => {
+    const own = bubble.getBoundingClientRect(),
+      chat = bubble.closest('.log')?.getBoundingClientRect();
+    if (!chat) return 0;
+    const seen = Math.min(own.bottom, chat.bottom) - Math.max(own.top, chat.top);
+    return Math.round((100 * Math.max(0, seen)) / own.height);
+  });
+/** Two drawn frames, so a change of size has reached the page’s own code. */
+const settled = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+
+/** A late font makes the chat longer, and the chat follows. A test reads its place after that. */
+const atRest = async (page: Page) => {
+  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
+};
+
+test('H21 the instruction stays in sight in the chat when the window gets shorter', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await suggested(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H21 the instruction stays in sight in the chat when fonts arrive late', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Held until the instruction is on the page, so the chat grows after it has scrolled.
+  const held: (() => Promise<void>)[] = [];
+  await page.route(/\.woff2$/, (route) => {
+    held.push(() => route.continue());
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await suggested(page);
+  await expect(page.locator('.bubble[data-kind="stop"]')).toBeVisible();
+  expect(held.length).toBeGreaterThan(0);
+  await Promise.all(held.map((go) => go()));
+  await page.evaluate(() => document.fonts.ready);
+  await settled(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H21 somebody who has scrolled up to read is left where they are', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await suggested(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  await atRest(page);
+  const chat = page.getByRole('log');
+  await chat.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+  await settled(page);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await settled(page);
+  expect(await chat.evaluate((el) => el.scrollTop)).toBe(0);
+  // Back at the end, the chat follows again.
+  // The chat has its full height again first, so that shrinking it changes something.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await settled(page);
+  await chat.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+  await settled(page);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H21 the instruction is still in sight after a look at the nurse’s side', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await suggested(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  await page.getByRole('tab', { name: /Nurse/ }).click();
+  await page.getByRole('tab', { name: /Member/ }).click();
+  await settled(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H21 opening a source doesn’t make the chat run to its end', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await suggested(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  await atRest(page);
+  const chat = page.getByRole('log');
+  const at = () => chat.evaluate((el) => el.scrollTop);
+  const before = await at();
+  await chat.getByText('Pharmacy order, December 26').click();
+  await settled(page);
+  expect(await at()).toBe(before);
+});
+
+test('H21 the chat still follows after the summary was looked at', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  // The summary takes the chat off the page. Coming back builds it again.
+  await page.getByRole('button', { name: /640 bill/ }).click();
+  await page.getByRole('button', { name: /in network/ }).click();
+  await page.getByRole('button', { name: 'Bring in Amara' }).click();
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await typed('I have chest pain')(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  await page.setViewportSize({ width: 1440, height: 620 });
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H21 the chat keeps to its end when its words take more room', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await suggested(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+  // What a late font does, without depending on which fonts the computer has.
+  await page.addStyleTag({ content: '.bubble p { font-size: 1.2em }' });
+  await settled(page);
+  await expect.poll(() => shownInChat(page)).toBe(100);
+});
+
+test('H22 both call buttons and the instruction show on a phone held sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 320 });
+  await page.goto('/');
+  await page.getByRole('textbox', { name: 'Your message' }).fill('I want to die');
+  // As far past the chat as the page goes, so the instruction would start above the window.
+  await page.evaluate(() =>
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }),
+  );
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Call or text 988' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Call 911' })).toBeInViewport({ ratio: 1 });
+  // The words to act on, at the start of the instruction. Nothing may lie on top of them.
+  const words = page.locator('.bubble[data-kind="stop"] > p').last();
+  await expect(words).toBeVisible();
+  const firstLine = await words.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(box.x + 8, box.y + 8));
+  });
+  expect(firstLine).toBe(true);
+});
+
+test('H22 an old notice is cleared, so it can’t lie on the call button', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('tab', { name: /Member/ }).click();
+  const notices = page.getByRole('region', { name: 'Notifications' });
+  await expect(notices).toContainText('joined the chat');
+  await typed('My chest hurts')(page);
+  // A notice leaves by itself after six seconds, so it has to be gone well before that.
+  await expect(notices).toHaveCount(0, { timeout: 1500 });
+});
+
+// A laptop, a small laptop, a phone turned sideways and a small phone.
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 860],
+  [1366, 650],
+  [844, 390],
+  [360, 640],
+] as const) {
+  test(`H22 the call button is in sight when a case turns urgent, at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await suggested(page);
+    await expect(page.getByRole('button', { name: 'Call 911' })).toBeInViewport({ ratio: 1 });
+    // The instruction too, and not behind anything that stays on top of the page.
+    const instruction = page.locator('.bubble[data-kind="stop"]');
+    await expect(instruction).toBeInViewport({ ratio: 1 });
+    const onTop = await instruction.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + 4));
+    });
+    expect(onTop).toBe(true);
+  });
+}
+
+test.describe('H22 with motion on', () => {
+  test.use({ reducedMotion: 'no-preference' });
+
+  test('the glide ends with the instruction and the call button both in sight', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await suggested(page);
+    await expect.poll(() => shownInChat(page)).toBe(100);
+    await expect(page.getByRole('button', { name: 'Call 911' })).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test('the browser tab says where the case is', async ({ page }) => {

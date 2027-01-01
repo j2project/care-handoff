@@ -122,6 +122,8 @@ function Handoff() {
     }
     // The rules decide. Nothing below may say that something happened when it didn’t.
     const after = reduce(state, a).phase.at;
+    // A notice rises from the bottom, which is where the call button is. Old news goes when a case turns urgent.
+    if (after === 'urgent' && phase.at !== 'urgent') clearNotes();
     const newScreen =
       a.do === 'review' || a.do === 'consent' || a.do === 'keepAsking' || a.do === 'resolve';
     if (newScreen) glide(() => dispatch(a));

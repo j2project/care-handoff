@@ -16,6 +16,28 @@ import type { Action, Draft, Message, State } from './domain';
 
 const NAMES = { member: 'You', assistant: 'AI assistant', coordinator: '' } as const;
 
+const toEnd = (chat: HTMLElement) =>
+  chat.scrollTo({ top: chat.scrollHeight, behavior: calm() ? 'instant' : 'smooth' });
+
+/**
+ * Moves the page as little as it takes to have the start of the instruction below the header and the call buttons
+ * above the bottom edge. In a window too small for both, the buttons win.
+ */
+function showEmergency(chat: HTMLElement, instruction: HTMLElement, buttons: HTMLElement) {
+  // In a very short window the header isn't stuck to the top. Then there's nothing to stay below.
+  const header = Math.max(
+    0,
+    document.querySelector('.shell-head')?.getBoundingClientRect().bottom ?? 0,
+  );
+  // The chat may still be gliding to its end, so this is where the instruction will be, not where it is now.
+  const left = chat.scrollHeight - chat.clientHeight - chat.scrollTop,
+    top = instruction.getBoundingClientRect().top - left;
+  const needed = buttons.getBoundingClientRect().bottom - document.documentElement.clientHeight,
+    move = Math.max(needed, Math.min(0, top - header));
+  // Not scrollIntoView: it adds the page's own spacing, which on a small screen is too much.
+  if (move) window.scrollBy({ top: move, behavior: 'instant' });
+}
+
 function Bubble({ m, coordinator }: { m: Message; coordinator: string }) {
   const who = m.from === 'coordinator' ? (m.by ?? coordinator) : NAMES[m.from];
   return (
@@ -153,17 +175,58 @@ export function MemberView({
   const [called, setCalled] = useState(false);
   const crisis = phase.at === 'urgent' && isCrisis(phase.words);
   const log = useRef<HTMLDivElement>(null);
+  const compose = useRef<HTMLDivElement>(null);
+  const reviewing = phase.at === 'reviewing';
   useEffect(() => {
-    log.current?.scrollTo({
-      top: log.current.scrollHeight,
-      behavior: calm() ? 'instant' : 'smooth',
-    });
+    if (log.current) toEnd(log.current);
   }, [messages.length, work, phase.at]);
-  // An emergency takes the keyboard to the instruction, so a screen reader should read it now and not as one more
-  // line in the chat. One Tab further is the call button.
+  // The chat also keeps to its end when its size changes and no message arrives: a shorter window, a turned
+  // phone, fonts that come late. Somebody who has scrolled up to read is left there.
   useEffect(() => {
-    if (phase.at === 'urgent')
-      log.current?.querySelector<HTMLElement>('[data-kind="stop"]')?.focus({ preventScroll: true });
+    const chat = log.current,
+      list = chat?.querySelector('ol');
+    if (!chat || !list) return;
+    const measure = () => `${chat.scrollHeight} ${chat.clientHeight}`;
+    let following = true,
+      last = chat.scrollTop,
+      size = measure();
+    const scrolled = () => {
+      const now = measure();
+      // Near enough to the end counts. A move up means that somebody went to read only when no change of size
+      // explains it: the browser itself moves the chat a little when text reflows.
+      if (chat.scrollHeight - chat.scrollTop - chat.clientHeight < 8) following = true;
+      else if (chat.scrollTop < last && now === size) following = false;
+      last = chat.scrollTop;
+      size = now;
+    };
+    // Somebody who opens a source is reading, so the chat doesn't run off with it.
+    const pressed = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest('summary')) following = false;
+    };
+    const sizes = new ResizeObserver(() => {
+      size = measure();
+      if (following) toEnd(chat);
+      last = chat.scrollTop;
+    });
+    chat.addEventListener('scroll', scrolled, { passive: true });
+    chat.addEventListener('click', pressed);
+    sizes.observe(chat);
+    sizes.observe(list);
+    return () => {
+      chat.removeEventListener('scroll', scrolled);
+      chat.removeEventListener('click', pressed);
+      sizes.disconnect();
+    };
+  }, [reviewing]);
+  // An emergency takes the keyboard to the instruction, so a screen reader should read it now and not as one more
+  // line in the chat. One Tab further is the call button. The page then moves so that both are on the screen.
+  useEffect(() => {
+    if (phase.at !== 'urgent') return;
+    const chat = log.current,
+      instruction = chat?.querySelector<HTMLElement>('[data-kind="stop"]');
+    if (!chat || !instruction || !compose.current) return;
+    instruction.focus({ preventScroll: true });
+    showEmergency(chat, instruction, compose.current);
   }, [phase.at]);
 
   const next = scenario.turns[turn];
@@ -198,7 +261,7 @@ export function MemberView({
             {work && <WorkSteps work={work} title="The AI assistant is working" />}
           </div>
 
-          <div className="compose">
+          <div className="compose" ref={compose}>
             {phase.at === 'urgent' && (
               <div className="stack stack--s">
                 {crisis && (

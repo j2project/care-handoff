@@ -2,6 +2,17 @@
 
 Notable changes to Care Handoff. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2027-01-01
+
+### Changed
+
+- A case that turns urgent clears any notice still on the screen, so none lies over the call button.
+
+### Fixed
+
+- Making the window shorter, or a font that came late, could leave part or all of the emergency instruction out of view in the chat. When its size changes, the chat now keeps to its end, unless you’ve scrolled up to read or have opened a source.
+- On some laptop screens the Call 911 button started partly below the window, and on a phone held sideways the instruction could start above it. When a case turns urgent, the page now moves as little as it takes to show both.
+
 ## [1.2.1] - 2027-01-01
 
 ### Changed
