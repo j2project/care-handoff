@@ -2,6 +2,8 @@
 
 # Care Handoff
 
+[![Check and publish](https://github.com/j2project/care-handoff/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/j2project/care-handoff/actions/workflows/check.yml)
+
 An AI assistant hands a health plan member to a care coordinator, and the member doesn’t have to explain anything twice.
 
 **[Try it](https://j2project.github.io/care-handoff/)** · [Technical specification](docs/technical-specification.md) · [Design decisions](docs/design-decisions.md) · [Release notes](docs/releases/1.2.0.md)
@@ -45,7 +47,7 @@ If the member mentions something urgent, such as chest pressure, a fixed rule st
 You need Node 22 or newer. There’s no account to create and no key to add.
 
 ```console
-npm install
+npm ci
 npm run dev
 ```
 
