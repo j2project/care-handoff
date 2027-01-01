@@ -188,6 +188,8 @@ for (const [how, send, words, call] of [
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
+    // The test is quicker than a person. Fonts that arrive late move the chat after it has scrolled.
+    await page.evaluate(() => document.fonts.ready);
     await send(page);
     const instruction = page.locator('.bubble[data-kind="stop"]');
     await expect(instruction).toContainText(words);
@@ -211,6 +213,7 @@ test('H19 starting the call leaves the keyboard on the nurse’s side', async ({
 test('H20 the nurse’s side is told once in words, also when it is off screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
   // The line is there and empty before it speaks. One that arrives already filled often isn’t read.
   const line = page.locator('[data-tells="nurse"]');
   await expect(line).toBeAttached();
